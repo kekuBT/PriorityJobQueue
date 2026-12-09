@@ -5,14 +5,13 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Shared implementations of secondary operations and the common Object methods.
+ * Secondary operations and the common Object methods.
  *
  * @param <T>
  *            type of stored job
  */
-public abstract class PriorityJobQueueSecondary<T>
+public abstract class PriorityJobQueueSecondary<T extends Job>
         implements PriorityJobQueue<T> {
-
     /**
      * Obtains an ordered snapshot using only kernel and Standard operations.
      *
@@ -22,7 +21,8 @@ public abstract class PriorityJobQueueSecondary<T>
      *            queue to examine and restore
      * @return ordered list of the queues entries
      */
-    private static <E> List<JobEntry<E>> snapshot(PriorityJobQueue<E> queue) {
+    private static <E extends Job> List<JobEntry<E>> snapshot(
+            PriorityJobQueue<E> queue) {
         PriorityJobQueue<E> temporary = queue.newInstance();
         List<JobEntry<E>> result = new ArrayList<>();
         while (queue.length() > 0) {

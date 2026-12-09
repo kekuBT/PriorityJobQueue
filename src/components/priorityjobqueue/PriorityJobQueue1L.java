@@ -5,33 +5,16 @@ import java.util.ListIterator;
 import java.util.Objects;
 
 /**
- * Stable priority job queue represented as a sorted Java linked list.
- *
- * <p>
- * <strong>Convention:</strong> {@code entries != null}; no entry or job is
- * null; priorities are in non-increasing order. When two entries have equal
- * priority, the entry enqueued earlier comes before the later one.
- * </p>
- *
- * <p>
- * <strong>Correspondence:</strong> {@code this} is the sequence of
- * {@code JobEntry} values in {@code entries}, from head to tail.
- * </p>
- *
- * <p>
- * Enqueue is O(n), dequeue and length are O(1). The queue is not thread-safe,
- * and it does not automatically run jobs.
- * </p>
+ * Priority job queue represented as a linked list.
  *
  * @param <T>
  *            type of job
  */
-public final class PriorityJobQueue1L<T> extends PriorityJobQueueSecondary<T> {
+public final class PriorityJobQueue1L<T extends Job>
+        extends PriorityJobQueueSecondary<T> {
 
-    /** Internal representation, always in processing order. */
     private LinkedList<JobEntry<T>> entries;
 
-    /** Replaces the representation with a fresh, empty value. */
     private void createNewRep() {
         this.entries = new LinkedList<>();
     }

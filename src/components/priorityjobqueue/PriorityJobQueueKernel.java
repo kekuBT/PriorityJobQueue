@@ -5,23 +5,14 @@ import components.standard.Standard;
 /**
  * Kernel interface for a stable priority queue of jobs.
  *
- * <p>
- * <strong>Mathematical model:</strong> {@code PriorityJobQueue<T>} is a finite
- * sequence of {@link JobEntry} values. The sequence is ordered by
- * non-increasing integer priority. Among jobs with equal priority, their
- * positions reflect the order in which they were enqueued. The first entry is
- * always the next job to process.
- * </p>
- *
- * <p>
- * Jobs are stored by reference. The queue does not execute jobs; clients
- * explicitly remove and process them.
- * </p>
+ * The mathematical model is a finite sequence of job entries. Entries are
+ * ordered from highest to lowest priority and th entries with equal priorities
+ * will keep their insertion order.
  *
  * @param <T>
  *            the type of job stored in this queue
  */
-public interface PriorityJobQueueKernel<T>
+public interface PriorityJobQueueKernel<T extends Job>
         extends Standard<PriorityJobQueue<T>> {
 
     /**

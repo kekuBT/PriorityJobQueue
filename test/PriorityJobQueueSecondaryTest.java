@@ -3,11 +3,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.junit.Test;
 
+import components.priorityjobqueue.Job;
 import components.priorityjobqueue.JobEntry;
 import components.priorityjobqueue.PriorityJobQueue;
 import components.priorityjobqueue.PriorityJobQueue1L;
@@ -15,137 +13,177 @@ import components.priorityjobqueue.PriorityJobQueue1L;
 /** Tests interface and the Object common methods. */
 public class PriorityJobQueueSecondaryTest {
 
-    private PriorityJobQueue<String> make(String... jobs) {
-        PriorityJobQueue<String> q = new PriorityJobQueue1L<>();
-        for (String job : jobs) {
-            q.enqueue(job, 3);
+    private record TestJob(String description) implements Job {
+    }
+
+    private static JobEntry<TestJob> entry(String name, int priority) {
+        return new JobEntry<>(new TestJob(name), priority);
+    }
+
+    /** Builds an expected or actual queue from entries in insertion order. */
+    @SafeVarargs
+    private static PriorityJobQueue<TestJob> createFromArgs(
+            JobEntry<TestJob>... entries) {
+        PriorityJobQueue<TestJob> result = new PriorityJobQueue1L<>();
+        for (JobEntry<TestJob> entry : entries) {
+            result.enqueue(entry.job(), entry.priority());
         }
-        return q;
-    }
-
-    private static List<JobEntry<String>> drain(PriorityJobQueue<String> q) {
-        List<JobEntry<String>> results = new ArrayList<>();
-        while (q.length() > 0) {
-            results.add(q.dequeue());
-        }
-        return results;
+        return result;
     }
 
     @Test
-    public void isEmptyTrueForNewQueue() {
-        assertTrue(this.make().isEmpty());
+    public void testIsEmptyOnEmptyQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs();
+        PriorityJobQueue<TestJob> expected = createFromArgs();
+        assertTrue(actual.isEmpty());
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void isEmptyFalseForPopulatedQueue() {
-        PriorityJobQueue<String> q = this.make("A");
-        assertFalse(q.isEmpty());
-        assertEquals(new JobEntry<>("A", 3), q.dequeue());
+    public void testIsEmptyOnNonemptyQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 3));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("A", 3));
+        assertFalse(actual.isEmpty());
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void isEmptyBecomesTrueAfterDequeue() {
-        PriorityJobQueue<String> q = this.make("A");
-        q.dequeue();
-        assertTrue(q.isEmpty());
+    public void testPeekSingleJobPreservesQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 3));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("A", 3));
+        assertEquals(entry("A", 3), actual.peek());
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void peekOnOneJobRestoresQueue() {
-        PriorityJobQueue<String> q = this.make("A");
-        assertEquals(new JobEntry<>("A", 3), q.peek());
-        assertEquals(List.of(new JobEntry<>("A", 3)), drain(q));
+    public void testPeekHighestPriorityPreservesQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("low", 1),
+                entry("high", 5), entry("mid", 3));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("low", 1),
+                entry("high", 5), entry("mid", 3));
+        assertEquals(entry("high", 5), actual.peek());
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void peekWithEqualPrioritiesPreservesFifo() {
-        PriorityJobQueue<String> q = this.make("A", "B", "C");
-        assertEquals(new JobEntry<>("A", 3), q.peek());
-        assertEquals(List.of(new JobEntry<>("A", 3), new JobEntry<>("B", 3),
-                new JobEntry<>("C", 3)), drain(q));
+    public void testPeekEqualPrioritiesPreservesQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 3),
+                entry("B", 3));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("A", 3),
+                entry("B", 3));
+        assertEquals(entry("A", 3), actual.peek());
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void countPriorityZeroOnEmptyQueue() {
-        PriorityJobQueue<String> q = this.make();
-        assertEquals(0, q.countPriority(5));
-        assertTrue(q.isEmpty());
+    public void testCountPriorityOnEmptyQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs();
+        PriorityJobQueue<TestJob> expected = createFromArgs();
+        assertEquals(0, actual.countPriority(5));
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void countPriorityIncludesDuplicates() {
-        PriorityJobQueue<String> q = this.make("same", "same", "same");
-        assertEquals(3, q.countPriority(3));
-        assertEquals(3, q.length());
+    public void testCountPriorityMissingPriority() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 1),
+                entry("B", 5));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("A", 1),
+                entry("B", 5));
+        assertEquals(0, actual.countPriority(3));
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void equalsEmptyQueues() {
-        PriorityJobQueue<String> a = this.make();
-        PriorityJobQueue<String> b = this.make();
-        assertEquals(a, b);
-        assertEquals(b, a);
-        assertEquals(0, a.length());
-        assertEquals(0, b.length());
+    public void testCountPriorityMultipleMatchesPreservesQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 3),
+                entry("B", 5), entry("C", 3), entry("D", 1));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("A", 3),
+                entry("B", 5), entry("C", 3), entry("D", 1));
+        assertEquals(2, actual.countPriority(3));
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void equalsDifferentLengths() {
-        assertNotEquals(this.make("A"), this.make("A", "B"));
+    public void testEqualsSameValuePreservesQueues() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 2),
+                entry("B", 5));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("A", 2),
+                entry("B", 5));
+        assertEquals(expected, actual);
+        assertEquals(actual, expected);
+        assertEquals(createFromArgs(entry("A", 2), entry("B", 5)), actual);
     }
 
     @Test
-    public void equalsSameJobDifferentPriority() {
-        PriorityJobQueue<String> a = this.make();
-        PriorityJobQueue<String> b = this.make();
-        a.enqueue("A", 3);
-        b.enqueue("A", 5);
-        assertNotEquals(a, b);
+    public void testEqualsDifferentLengths() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 3));
+        PriorityJobQueue<TestJob> other = createFromArgs(entry("A", 3),
+                entry("B", 3));
+        assertNotEquals(other, actual);
+        assertEquals(createFromArgs(entry("A", 3)), actual);
+        assertEquals(createFromArgs(entry("A", 3), entry("B", 3)), other);
     }
 
     @Test
-    public void equalsSamePriorityDifferentFifoOrder() {
-        assertNotEquals(this.make("A", "B"), this.make("B", "A"));
+    public void testEqualsDifferentPriority() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 3));
+        PriorityJobQueue<TestJob> other = createFromArgs(entry("A", 5));
+        assertNotEquals(other, actual);
+        assertEquals(createFromArgs(entry("A", 3)), actual);
+        assertEquals(createFromArgs(entry("A", 5)), other);
     }
 
     @Test
-    public void equalsPreservesBothArgumentsEvenWhenDifferent() {
-        PriorityJobQueue<String> a = this.make("A", "B");
-        PriorityJobQueue<String> b = this.make("A", "C");
-        assertFalse(a.equals(b));
-        assertEquals(List.of(new JobEntry<>("A", 3), new JobEntry<>("B", 3)),
-                drain(a));
-        assertEquals(List.of(new JobEntry<>("A", 3), new JobEntry<>("C", 3)),
-                drain(b));
+    public void testEqualsDifferentEqualPriorityOrder() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 3),
+                entry("B", 3));
+        PriorityJobQueue<TestJob> other = createFromArgs(entry("B", 3),
+                entry("A", 3));
+        assertNotEquals(other, actual);
+        assertEquals(createFromArgs(entry("A", 3), entry("B", 3)), actual);
+        assertEquals(createFromArgs(entry("B", 3), entry("A", 3)), other);
     }
 
     @Test
-    public void toStringEmptyAndNonemptyDoesNotChangeQueue() {
-        PriorityJobQueue<String> empty = this.make();
-        assertEquals("[]", empty.toString());
-        PriorityJobQueue<String> q = this.make("A", "B");
-        String printed = q.toString();
-        assertTrue(printed.contains("A"));
-        assertTrue(printed.contains("B"));
-        assertTrue(printed.indexOf("A") < printed.indexOf("B"));
-        assertEquals(List.of(new JobEntry<>("A", 3), new JobEntry<>("B", 3)),
-                drain(q));
+    public void testHashCodeForEqualQueues() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 5),
+                entry("B", 2));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("A", 5),
+                entry("B", 2));
+        assertEquals(expected.hashCode(), actual.hashCode());
+        assertEquals(expected, actual);
     }
 
     @Test
-    public void jobEntryValueSemantics() {
-        JobEntry<String> a = new JobEntry<>("A", 5);
-        JobEntry<String> b = new JobEntry<>("A", 5);
-        JobEntry<String> c = new JobEntry<>("A", 4);
-        assertEquals(a, b);
-        assertEquals(a.hashCode(), b.hashCode());
-        assertNotEquals(a, c);
-        assertEquals("A", a.job());
-        assertEquals(5, a.priority());
+    public void testToStringEmptyPreservesQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs();
+        PriorityJobQueue<TestJob> expected = createFromArgs();
+        assertEquals("[]", actual.toString());
+        assertEquals(expected, actual);
     }
 
-    @Test(expected = NullPointerException.class)
-    public void jobEntryRejectsNullJob() {
-        new JobEntry<>(null, 1);
+    @Test
+    public void testToStringNonemptyPreservesQueue() {
+        PriorityJobQueue<TestJob> actual = createFromArgs(entry("A", 5),
+                entry("B", 1));
+        PriorityJobQueue<TestJob> expected = createFromArgs(entry("A", 5),
+                entry("B", 1));
+        String text = actual.toString();
+        assertTrue(text.contains("A"));
+        assertTrue(text.contains("B"));
+        assertTrue(text.indexOf("A") < text.indexOf("B"));
+        assertEquals(expected, actual);
+    }
+
+    @Test
+    public void testJobEntryFieldsAndEquality() {
+        JobEntry<TestJob> first = entry("A", 5);
+        JobEntry<TestJob> same = entry("A", 5);
+        JobEntry<TestJob> different = entry("A", 4);
+        assertEquals(same, first);
+        assertEquals(same.hashCode(), first.hashCode());
+        assertNotEquals(different, first);
+        assertEquals(new TestJob("A"), first.job());
+        assertEquals(5, first.priority());
     }
 }

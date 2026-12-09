@@ -7,7 +7,8 @@ package components.priorityjobqueue;
  * @param <T>
  *            type of stored job
  */
-public interface PriorityJobQueue<T> extends PriorityJobQueueKernel<T> {
+public interface PriorityJobQueue<T extends Job>
+        extends PriorityJobQueueKernel<T> {
 
     /**
      * Reports the next job without removing it.

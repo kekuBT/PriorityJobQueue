@@ -12,8 +12,7 @@ import java.util.Objects;
  * @param priority
  *            its priority
  */
-public record JobEntry<T>(T job, int priority) {
-
+public record JobEntry<T extends Job>(T job, int priority) {
     /**
      * Creates a job entry, rejecting a null job.
      *
